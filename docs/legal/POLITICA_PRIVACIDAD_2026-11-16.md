@@ -46,6 +46,8 @@ La eliminación de una cuenta no implica necesariamente la eliminación de regis
 ## 10. Comunicaciones y WhatsApp
 Los mensajes enviados al WhatsApp oficial se gestionan mediante ese servicio de terceros y también están sujetos a sus políticas. El contacto usado para soporte o contratación no autoriza, por sí solo, el envío indiscriminado de publicidad. El usuario puede solicitar dejar de recibir comunicaciones comerciales.
 
+**Preferencias de correo electrónico (aclaración del 28 de noviembre de 2026).** DOCENTY PRO podrá enviar avisos de servicio relativos a cambios de acceso o vigencia de la cuenta. Para enviar novedades, promociones de DOCENTY PRO o Camila Plus y encuestas voluntarias se solicitará una autorización independiente, expresa y opcional. Se registrará la decisión y la fecha. El usuario podrá retirarla en las preferencias de comunicaciones de la plataforma o escribiendo al correo de privacidad. Rechazar publicidad no afecta el acceso, el servicio contratado ni los días gratuitos concedidos. No se utilizarán datos de estudiantes para estas campañas.
+
 ## 11. Modificaciones
 Cuando existan cambios materiales en el tratamiento de datos o en esta política, DOCENTY PRO informará mediante la plataforma o los canales oficiales y publicará una nueva versión con su fecha. Los derechos legales que correspondan a los titulares se mantienen.
 
