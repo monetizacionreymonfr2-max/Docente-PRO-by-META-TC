@@ -7,6 +7,7 @@ import Markdown from 'react-markdown';
 import { puedeVerMiFormato } from '../config/features';
 import { SesionVozCamila } from '../lib/camila/vozEnVivo';
 import { INSTRUCCIONES_PLANES_CAMILA } from '../lib/camila/instruccionesPlanes';
+import { SolicitudesPpa } from '../components/camila/SolicitudesPpa';
 
 interface Message {
   id: string;
@@ -508,6 +509,8 @@ ${INSTRUCCIONES_PLANES_CAMILA}
           <button type="button" onClick={() => setVoiceError(null)} aria-label="Cerrar aviso de voz"><X className="w-4 h-4" /></button>
         </div>
       )}
+
+      {mode !== 'sales' && <SolicitudesPpa key={teacherId} teacherId={teacherId} messages={messages} vozActiva={isLiveMode || isConnectingVoice} />}
 
       {/* Messages Area - Modified for Sales Mode */}
       <div className={`flex-1 overflow-y-auto p-4 sm:p-6 relative scroll-smooth ${mode === 'sales' ? 'hex-bg flex items-center justify-center' : 'bg-transparent'}`}>
