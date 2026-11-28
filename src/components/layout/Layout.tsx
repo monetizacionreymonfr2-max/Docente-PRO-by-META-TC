@@ -1,3 +1,4 @@
+import CommunicationPreferences from '../CommunicationPreferences';
 import { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
@@ -283,6 +284,7 @@ export default function Layout({ isAdmin, accessLevel = 'pro', codeId = '', cust
             <Outlet context={{ isGuest, generationsCount, teacherId, teacherName, isAdmin, customerCode, planType }} />
           </div>
         </AccessProtection>
+        {!isAdmin && teacherId && <div className="mx-auto max-w-2xl px-4 pb-4"><CommunicationPreferences key={teacherId} userId={teacherId} /></div>}
         <footer className="no-print text-center text-xs text-slate-400 pb-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
           <a href="/legal/terminos" className="hover:text-cyan-300 hover:underline">Términos y condiciones</a>
           <a href="/legal/privacidad" className="hover:text-cyan-300 hover:underline">Política de privacidad</a>

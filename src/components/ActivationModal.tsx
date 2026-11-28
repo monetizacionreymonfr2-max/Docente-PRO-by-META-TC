@@ -1,3 +1,4 @@
+import CommunicationPreferences from './CommunicationPreferences';
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { SupabaseService } from '../lib/supabaseService';
@@ -129,6 +130,7 @@ export default function ActivationModal({ userId, email, showReactivationOffer =
             </div>
           </form>
 
+          <div className="mt-5"><CommunicationPreferences key={userId} userId={userId} /></div>
           <div className="mt-8 pt-6 border-t border-gray-100">
             <p className="text-center text-xs font-semibold text-gray-500 mb-3 uppercase tracking-wider">
               {showReactivationOffer ? "Reactiva tu plan PRO por $2 (37 días)" : "Compra tu código PRO por $2 (30 días)"}
