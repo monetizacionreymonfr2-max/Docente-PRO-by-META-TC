@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { GraduationCap, ShieldCheck, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { DOCENTY_LEGAL_VERSION } from '../lib/legalVersions';
+import MarketingConsentPrompt from './MarketingConsentPrompt';
 
 interface Props {
   userId: string;
@@ -68,7 +69,7 @@ export default function LegalConsentGate({ userId, children }: Props) {
     setStatus('accepted');
   };
 
-  if (status === 'accepted') return <>{children}</>;
+  if (status === 'accepted') return <MarketingConsentPrompt key={userId} userId={userId}>{children}</MarketingConsentPrompt>;
   if (status === 'loading') {
     return (
       <div className="min-h-screen hex-bg flex flex-col items-center justify-center gap-3 text-cyan-300">
