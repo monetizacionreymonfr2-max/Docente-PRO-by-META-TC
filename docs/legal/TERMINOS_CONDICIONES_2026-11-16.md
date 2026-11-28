@@ -27,6 +27,8 @@ La vigencia comienza al activarse el código, según los días indicados en su o
 ## 5. Renovaciones y vencimiento
 Cada cuenta muestra su modalidad y fecha de vencimiento. Al vencer la suscripción puede limitarse el acceso a las funciones pagadas. La renovación requiere una nueva compra o activación autorizada. Una suscripción Pro vigente no incluye automáticamente el servicio de WhatsApp de Camila Plus.
 
+**Beneficios gratuitos y comunicaciones (aclaración del 28 de noviembre de 2026).** DOCENTY PRO puede conceder días de acceso gratuito por decisión administrativa, sin cobro ni renovación automática. Estos beneficios no están condicionados a aceptar mensajes promocionales. La autorización de publicidad es voluntaria, independiente de la aceptación de estos términos y revocable desde las preferencias de comunicaciones.
+
 ## 6. Cancelación, devoluciones y reembolsos
 ### 6.1. Código comprado y no utilizado
 Como garantía comercial voluntaria, se admite una solicitud de **reembolso total dentro de los primeros siete (7) días calendario posteriores al pago**, siempre que el código no haya sido canjeado o utilizado y que pueda verificarse la operación. Antes de reembolsar se anulará el código para evitar un doble uso.
