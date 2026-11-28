@@ -12,11 +12,21 @@ create table public.camila_ppa_requests (
     jsonb_typeof(requisitos)='object'
     and requisitos ?& array['titulo','grado','seccion','matricula','diagnostico','duracion','proposito','contenidos','recursos','formato']
     and octet_length(requisitos::text) <= 65000
-    and length(trim(requisitos->>'titulo'))>0
+    and jsonb_typeof(requisitos->'titulo')='string' and length(trim(requisitos->>'titulo')) between 1 and 4000
+    and jsonb_typeof(requisitos->'grado')='string' and length(trim(requisitos->>'grado')) between 1 and 4000
+    and jsonb_typeof(requisitos->'seccion')='string' and length(trim(requisitos->>'seccion')) between 1 and 4000
+    and jsonb_typeof(requisitos->'matricula')='string' and length(trim(requisitos->>'matricula')) between 1 and 4000
+    and jsonb_typeof(requisitos->'diagnostico')='string' and length(trim(requisitos->>'diagnostico')) between 1 and 4000
+    and jsonb_typeof(requisitos->'duracion')='string' and length(trim(requisitos->>'duracion')) between 1 and 4000
+    and jsonb_typeof(requisitos->'proposito')='string' and length(trim(requisitos->>'proposito')) between 1 and 4000
+    and jsonb_typeof(requisitos->'contenidos')='string' and length(trim(requisitos->>'contenidos')) between 1 and 4000
+    and jsonb_typeof(requisitos->'recursos')='string' and length(trim(requisitos->>'recursos')) between 1 and 4000
+    and jsonb_typeof(requisitos->'formato')='string' and length(trim(requisitos->>'formato')) between 1 and 4000
   ),
   constraint camila_ppa_entrega check ((estado='entregado' and resultado is not null and length(trim(resultado))>0) or (estado<>'entregado' and resultado is null))
 );
 create index camila_ppa_owner_idx on public.camila_ppa_requests(teacher_id,created_at desc);
+create unique index camila_ppa_no_duplicate on public.camila_ppa_requests(teacher_id,md5(requisitos::text)) where estado in ('pendiente','procesando');
 create index camila_ppa_queue_idx on public.camila_ppa_requests(estado,created_at);
 alter table public.camila_ppa_requests enable row level security;
 revoke all on public.camila_ppa_requests from public, anon, authenticated;
