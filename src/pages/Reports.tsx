@@ -144,7 +144,7 @@ function BoletinPorVoz({ students, teacherId, isGuest, generationsCount }: {
         changeNotes(next);
         if (command.test(clean) && next.trim()) void generate(next);
       },
-    });
+    }, 'boletin');
     live.current = controller;
     await controller.iniciar();
   }
@@ -250,9 +250,9 @@ function BoletinPorVoz({ students, teacherId, isGuest, generationsCount }: {
       <button type="button" disabled={busy || nameListening || (voice === 'off' && (!name || !consent))} onClick={() => voice === 'off' ? void startVoice() : stopVoice()} className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white hover:bg-indigo-700 disabled:opacity-50"><Mic className="h-5 w-5" />{voice === 'connecting' ? 'Cancelar conexión' : voice === 'on' ? 'Finalizar conversación' : 'Hablar con Camila'}</button>
       <p className="text-sm text-gray-600">Dicta los avances, dificultades y recomendaciones, un estudiante a la vez. Espera la respuesta de Camila antes de finalizar. Di «Redacta el boletín» para preparar el documento, o utiliza el botón de abajo.</p>
       <label className="block text-sm font-medium">Diagnóstico y correcciones (transcripción editable)
-        <textarea className={field} rows={5} value={notes} disabled={busy || voice !== 'off'} onChange={e => changeNotes(e.target.value)} placeholder="Ej.: Ha mejorado su lectura; requiere apoyo en la resolución de problemas…" />
+        <textarea className={field} rows={5} value={notes} disabled={!name || busy || voice !== 'off'} onChange={e => changeNotes(e.target.value)} placeholder="Ej.: Ha mejorado su lectura; requiere apoyo en la resolución de problemas…" />
       </label>
-      <button type="button" disabled={!name || !notes.trim() || busy || nameListening} onClick={() => void generate()} className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-100 px-4 py-3 font-semibold text-indigo-800 disabled:opacity-50">{busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <FileBadge className="h-5 w-5" />}{draft ? 'Aplicar correcciones y redactar de nuevo' : 'Finalizar y redactar boletín'}</button>
+      <button type="button" disabled={!name || !notes.trim() || busy || nameListening || voice !== 'off'} onClick={() => void generate()} className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-100 px-4 py-3 font-semibold text-indigo-800 disabled:opacity-50">{busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <FileBadge className="h-5 w-5" />}{draft ? 'Aplicar correcciones y redactar de nuevo' : 'Finalizar y redactar boletín'}</button>
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {draft && <div className="space-y-3 rounded-lg border border-indigo-200 p-3">
         <label className="block text-sm font-medium">Boletín redactado — revisa antes de entregar<textarea className={field} rows={12} value={draft} disabled={busy || voice !== 'off'} onChange={e => {setDraft(e.target.value);setSaved(false);}} /></label>

@@ -84,6 +84,11 @@ export default async function handler(req, res) {
     ultimasSolicitudes.set(user.id, Date.now());
     if (ultimasSolicitudes.size > 2000) ultimasSolicitudes.clear();
 
+    // Un contexto fijo y acotado; no se aceptan prompts arbitrarios del cliente.
+    const configVoz = req.body?.purpose === 'boletin' ? {
+      ...CONFIG_VOZ,
+      systemInstruction: { parts: [{ text: INSTRUCCION_VOZ + ' MODO BOLETÍN: entrevista al docente sobre un único estudiante identificado localmente, sin solicitar nombres ni otros identificadores. Pregunta por diagnóstico pedagógico, avances, fortalezas, dificultades, apoyos y recomendaciones, una pregunta a la vez. No inventes observaciones. Si pide corregir un boletín, escucha el cambio solicitado. Cuando el docente diga Redacta el boletín, confirma brevemente que la plataforma procesará el dictado; no afirmes haber creado ni guardado el archivo. La redacción y descarga se realizan en el módulo de boletines.' }] },
+    } : CONFIG_VOZ;
     const actual = Date.now();
     const upstream = await fetch('https://generativelanguage.googleapis.com/v1beta/auth_tokens', {
       method: 'POST',
@@ -99,12 +104,12 @@ export default async function handler(req, res) {
         bidiGenerateContentSetup: {
           model: `models/${MODELO_VOZ}`,
           generationConfig: {
-            responseModalities: CONFIG_VOZ.responseModalities,
-            speechConfig: CONFIG_VOZ.speechConfig,
+            responseModalities: configVoz.responseModalities,
+            speechConfig: configVoz.speechConfig,
           },
-          systemInstruction: CONFIG_VOZ.systemInstruction,
-          inputAudioTranscription: CONFIG_VOZ.inputAudioTranscription,
-          outputAudioTranscription: CONFIG_VOZ.outputAudioTranscription,
+          systemInstruction: configVoz.systemInstruction,
+          inputAudioTranscription: configVoz.inputAudioTranscription,
+          outputAudioTranscription: configVoz.outputAudioTranscription,
         },
       }),
       signal: AbortSignal.timeout(12000),
@@ -117,7 +122,7 @@ export default async function handler(req, res) {
     if (typeof token?.name !== 'string' || !token.name.startsWith('auth_tokens/')) {
       return res.status(502).json({ error: 'La conexión de voz no devolvió una sesión válida' });
     }
-    return res.status(200).json({ token: token.name, model: MODELO_VOZ, config: CONFIG_VOZ, duracionSegundos: DURACION_SEGUNDOS });
+    return res.status(200).json({ token: token.name, model: MODELO_VOZ, config: configVoz, duracionSegundos: DURACION_SEGUNDOS });
   } catch (error) {
     console.error('[Camila voz] Error iniciando sesión temporal:', error?.name || 'error');
     return res.status(503).json({ error: 'No se pudo conectar la voz de Camila' });

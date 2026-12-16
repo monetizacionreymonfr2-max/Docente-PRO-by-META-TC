@@ -58,7 +58,7 @@ export class SesionVozCamila {
   private textoUsuario = '';
   private textoCamila = '';
 
-  constructor(private readonly eventos: EventosVozCamila) {}
+  constructor(private readonly eventos: EventosVozCamila, private readonly purpose: 'general' | 'boletin' = 'general') {}
 
   async iniciar(): Promise<void> {
     if (this.cerrada || this.microfono || this.sesion) return;
@@ -79,7 +79,7 @@ export class SesionVozCamila {
       const respuesta = await fetch('/api/camila-live-token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-        body: '{}',
+        body: JSON.stringify({ purpose: this.purpose }),
       });
       const datos = await respuesta.json().catch(() => ({}));
       if (this.cerrada) return;
