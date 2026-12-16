@@ -1,6 +1,6 @@
 import CamilaMark from '../components/CamilaMark';
 import { useState, useRef, useEffect } from 'react';
-import { useOutletContext, Link } from 'react-router-dom';
+import { useOutletContext, Link, useLocation, useNavigate } from 'react-router-dom';
 import { generateContentWithRetry } from '../lib/gemini';
 import { SupabaseService } from '../lib/supabaseService';
 import { User, Send, Loader2, Volume2, VolumeX, Mic, MicOff, Radio, X, MessageCircle, FileUp } from 'lucide-react';
@@ -16,7 +16,7 @@ interface Message {
   text: string;
 }
 
-export function CamilaInner({ teacherId, isEmbedded, onClose, mode = 'chat', isAdmin }: { teacherId: string, isEmbedded?: boolean, onClose?: () => void, mode?: 'chat' | 'sales', isAdmin?: boolean }) {
+export function CamilaInner({ teacherId, isEmbedded, onClose, mode = 'chat', isAdmin, autoStartVoice = false }: { teacherId: string, isEmbedded?: boolean, onClose?: () => void, mode?: 'chat' | 'sales', isAdmin?: boolean, autoStartVoice?: boolean }) {
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -207,6 +207,15 @@ export function CamilaInner({ teacherId, isEmbedded, onClose, mode = 'chat', isA
     sesionVozRef.current = controlador;
     await controlador.iniciar();
   };
+
+  // El acceso de voz del panel solicita el micrófono solo después de que el docente lo pulsa.
+  const startLiveAPIRef = useRef(startLiveAPI);
+  useEffect(() => { startLiveAPIRef.current = startLiveAPI; });
+  useEffect(() => {
+    if (!autoStartVoice || mode !== 'chat') return;
+    const timer = window.setTimeout(() => { void startLiveAPIRef.current(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [autoStartVoice, mode]);
 
   const stopLiveAPI = () => {
     sesionVozRef.current?.detener();
@@ -745,6 +754,15 @@ ${INSTRUCCIONES_PLANES_CAMILA}
 export default function Camila() {
   const context = useOutletContext<{ teacherId?: string, isGuest?: boolean, isAdmin?: boolean }>() || {};
 
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [autoStartVoice] = useState(() => location.state?.startVoice === true);
+  useEffect(() => {
+    if (location.state?.startVoice === true) {
+      navigate(location.pathname + location.search + location.hash, { replace: true, state: null });
+    }
+  }, [location, navigate]);
+
   const handleShare = () => {
     const text = "¡Hola! Estoy usando Docenty Pro By Reymon Castillo, una plataforma increíble para docentes con IA. ¡Te la recomiendo! Visítala en: https://docente-pro-by-meta-tc.vercel.app/";
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
@@ -752,7 +770,7 @@ export default function Camila() {
 
   return (
     <div className="space-y-8 pb-16">
-      <CamilaInner teacherId={context?.teacherId || 'invitado'} isEmbedded={false} isAdmin={context?.isAdmin} />
+      <CamilaInner teacherId={context?.teacherId || 'invitado'} isEmbedded={false} isAdmin={context?.isAdmin} autoStartVoice={autoStartVoice} />
       
       <div className="flex justify-center">
         <button
