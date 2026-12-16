@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { SupabaseService } from '../lib/supabaseService';
 import { generateContentWithRetry } from '../lib/gemini';
-import { FileBadge, Loader2, Sparkles, Printer, History, X, Save, Trash2, GraduationCap } from 'lucide-react';
+import { FileBadge, Loader2, Sparkles, Printer, History, X, Save, Trash2, GraduationCap, Mic, Download } from 'lucide-react';
+import { SesionVozCamila } from '../lib/camila/vozEnVivo';
 import LimitReachedModal from '../components/LimitReachedModal';
 
 interface Student {
@@ -30,6 +31,239 @@ const calculateAge = (birthDateString: string) => {
   const ageDate = new Date(ageDifMs);
   return Math.abs(ageDate.getUTCFullYear() - 1970);
 };
+
+
+/** Flujo independiente: el nombre y la matrícula no forman parte del prompt de IA.
+ * Las notas temporales permanecen en memoria hasta que el docente decide guardarlas. */
+function BoletinPorVoz({ students, teacherId, isGuest, generationsCount }: {
+  students: Student[]; teacherId: string; isGuest: boolean; generationsCount: number;
+}) {
+  const [studentId, setStudentId] = useState('');
+  const [manualName, setManualName] = useState('');
+  const [manualGrade, setManualGrade] = useState('');
+  const [level, setLevel] = useState('Primaria');
+  const [period, setPeriod] = useState('');
+  const [grade, setGrade] = useState('');
+  const [notes, setNotes] = useState('');
+  const [draft, setDraft] = useState('');
+  const [voice, setVoice] = useState<'off' | 'connecting' | 'on'>('off');
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [nameListening, setNameListening] = useState(false);
+  const [used, setUsed] = useState(0);
+  const live = useRef<SesionVozCamila | null>(null);
+  const nameRecognition = useRef<any>(null);
+  const notesRef = useRef('');
+  const alive = useRef(true);
+  const inFlight = useRef(false);
+  const selected = students.find(s => s.id === studentId);
+  const name = selected ? [selected.nombre, selected.apellidos].filter(Boolean).join(' ') : manualName.trim();
+  const schoolGrade = selected?.gradoSeccion || manualGrade.trim();
+  const stage = selected?.nivel || level;
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      live.current?.detener();
+      live.current = null;
+      nameRecognition.current?.abort();
+    };
+  }, [teacherId]);
+
+  function changeNotes(value: string) {
+    notesRef.current = value;
+    setNotes(value);
+  }
+
+  function stopVoice() {
+    live.current?.detener();
+    live.current = null;
+    setVoice('off');
+  }
+
+  async function generate(source = notesRef.current) {
+    if (inFlight.current) return;
+    if (!name || !source.trim()) { setError('Identifica al estudiante y dicta o escribe sus observaciones.'); return; }
+    if (!teacherId) { setError('Inicia sesión para generar el boletín.'); return; }
+    if (isGuest && generationsCount + used >= 3) { setError('Alcanzaste el límite de generaciones de tu cuenta.'); return; }
+    stopVoice();
+    setError('');
+    setBusy(true);
+    inFlight.current = true;
+    try {
+      // El nombre se conserva localmente; elimina también coincidencias exactas de las notas.
+      const anonymize = (value: string) => {
+        let result = value;
+        const names = [...new Set([name, ...name.split(/\s+/).filter(n => n.length > 2)])].sort((a,b) => b.length - a.length);
+        for (const part of names) {
+          const escaped = part.replace(/[.*+?^${}()|[\]\\]/g, '\\export default function Reports()');
+          result = result.replace(new RegExp('(?<![\\p{L}])' + escaped + '(?![\\p{L}])', 'giu'), 'el estudiante');
+        }
+        return result;
+      };
+      const result = await generateContentWithRetry({
+        model: 'gemini-3.1-flash-lite',
+        contents: [{ role: 'user', parts: [{ text: JSON.stringify({
+          nivel: stage, grado: schoolGrade, momento: period, calificacion: grade,
+          observacionesYCorrecciones: anonymize(source), borradorAnterior: anonymize(draft)
+        }) }] }],
+        config: { systemInstruction: 'Eres Camila, asistente pedagógica de Venezuela. Redacta un boletín descriptivo completo, profesional y respetuoso, adecuado al nivel educativo indicado. Organiza el diagnóstico pedagógico, avances y fortalezas, aspectos por consolidar y recomendaciones en párrafos claros. Si hay un borrador, aplica las correcciones dictadas sin perder los hechos anteriores. No inventes resultados, calificaciones, diagnósticos clínicos ni datos personales. Omite datos ausentes. No incluyas nombres propios. Devuelve únicamente el cuerpo del boletín en texto plano, sin Markdown ni encabezados institucionales.', temperature: 0.4 }
+      });
+      const resultText = result.text.trim();
+      if (!resultText) throw new Error('Camila no devolvió un boletín. Inténtalo de nuevo.');
+      if (!alive.current) return;
+      setDraft(resultText);
+      setSaved(false);
+      setUsed(v => v + 1);
+      try { await SupabaseService.incrementGenerationsCount(teacherId, 1); } catch { if (alive.current) setError('El boletín está listo, pero no se pudo actualizar el contador.'); }
+    } catch (e) {
+      if (alive.current) setError(e instanceof Error ? e.message : 'No se pudo redactar el boletín.');
+    } finally {
+      inFlight.current = false;
+      if (alive.current) setBusy(false);
+    }
+  }
+
+  async function startVoice() {
+    if (live.current || busy || nameListening) return;
+    if (!name || !consent) { setError('Identifica al estudiante y acepta la indicación de privacidad antes de hablar.'); return; }
+    setError('');
+    setVoice('connecting');
+    const controller = new SesionVozCamila({
+      alConectar: () => { if (alive.current) setVoice('on'); },
+      alCerrar: () => { live.current = null; if (alive.current) setVoice('off'); },
+      alError: (message) => { if (alive.current) setError(message); },
+      alTurno: (usuario) => {
+        if (!alive.current || !usuario.trim()) return;
+        const command = /(?:^|[.!?]\s*)(?:camila[, ]+)?(?:genera|redacta|prepara|actualiza) (?:el|mi) bolet[ií]n[.!?\s]*$/i;
+        const clean = usuario.trim();
+        const next = [notesRef.current, clean.replace(command, '').trim()].filter(Boolean).join('\n');
+        changeNotes(next);
+        if (command.test(clean) && next.trim()) void generate(next);
+      },
+    });
+    live.current = controller;
+    await controller.iniciar();
+  }
+
+  async function dictateNameLocally() {
+    if (live.current || busy || nameListening) return;
+    const Recognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    try {
+      if (!Recognition || typeof Recognition.available !== 'function') throw new Error('Este navegador no ofrece dictado local de nombres. Selecciona o escribe el nombre.');
+      const rec = new Recognition();
+      if (!('processLocally' in rec)) throw new Error('El dictado local no está disponible. Escribe el nombre.');
+      const available = await Recognition.available({ langs: ['es-ES'], processLocally: true });
+      if (available !== 'available') throw new Error('El reconocimiento local en español no está instalado. Escribe o selecciona el nombre.');
+      if (!alive.current) return;
+      rec.processLocally = true;
+      rec.lang = 'es-ES';
+      rec.continuous = false;
+      rec.interimResults = false;
+      rec.onresult = (event: any) => {
+        if (!alive.current) return;
+        const spoken = String(event.results[0][0].transcript).replace(/[.!?]+$/, '').trim();
+        const normalize = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+        const matches = students.filter(s => [s.nombre, [s.nombre,s.apellidos].filter(Boolean).join(' '), [s.apellidos,s.nombre].filter(Boolean).join(' ')].some(v => normalize(v) === normalize(spoken)));
+        if (matches.length === 1) { setStudentId(matches[0].id); setManualName(''); }
+        else { setStudentId(''); setManualName(spoken); if (matches.length > 1) setError('Hay varios estudiantes con ese nombre. Selecciona el correcto.'); }
+      };
+      rec.onerror = () => { if (alive.current) setError('No se pudo reconocer el nombre de forma local. Puedes seleccionarlo o escribirlo.'); };
+      rec.onend = () => { nameRecognition.current = null; if (alive.current) setNameListening(false); };
+      nameRecognition.current = rec;
+      setError('');
+      setNameListening(true);
+      rec.start();
+    } catch (e) { if (alive.current) { setNameListening(false); setError(e instanceof Error ? e.message : 'Dictado local no disponible.'); } }
+  }
+
+  async function downloadWord() {
+    if (!name || !draft.trim() || inFlight.current) return;
+    inFlight.current = true; setBusy(true); setError('');
+    try {
+      const { Document, Packer, Paragraph, TextRun, AlignmentType } = await import('docx');
+      const paragraph = (text: string, bold = false) => new Paragraph({ spacing: { after: 140 }, children: [new TextRun({ text, bold, size: 24, font: 'Arial' })] });
+      const doc = new Document({ sections: [{ children: [
+        new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'BOLETÍN INFORMATIVO DE RENDIMIENTO ESTUDIANTIL', bold: true, size: 30, font: 'Arial' })], spacing: { after: 300 } }),
+        paragraph('Estudiante: ' + name, true),
+        ...(stage ? [paragraph('Nivel: ' + stage)] : []),
+        ...(schoolGrade ? [paragraph('Grado y sección: ' + schoolGrade)] : []),
+        ...(period.trim() ? [paragraph('Momento pedagógico: ' + period.trim())] : []),
+        ...(grade.trim() ? [paragraph('Calificación / literal: ' + grade.trim())] : []),
+        paragraph('Descripción pedagógica', true),
+        ...draft.trim().split(/\n+/).map(line => new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 180, line: 320 }, children: [new TextRun({ text: line.trim(), size: 24, font: 'Arial' })] })),
+        new Paragraph({ spacing: { before: 480, after: 120 }, children: [new TextRun('__________________________      __________________________')] }),
+        paragraph('Firma del docente                              Firma del representante'),
+        paragraph('Sello de la institución: ________________________')
+      ] }] });
+      const url = URL.createObjectURL(await Packer.toBlob(doc));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'Boletin-' + name.replace(/[^\p{L}\p{N} -]/gu, '').trim().replace(/\s+/g, '-') + '.docx';
+      document.body.appendChild(a); a.click(); a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch { if (alive.current) setError('No se pudo generar el archivo Word. Inténtalo nuevamente.'); }
+    finally { inFlight.current = false; if (alive.current) setBusy(false); }
+  }
+
+  async function saveRegistered() {
+    if (!selected || !teacherId || !grade.trim() || !draft.trim() || saved || inFlight.current) return;
+    inFlight.current = true; setBusy(true); setError('');
+    try {
+      await SupabaseService.addReporte({ teacher_id: teacherId, student_id: selected.id, student_name: name, tipo: grade.trim(), contenido: draft.trim() });
+      if (alive.current) setSaved(true);
+    } catch { if (alive.current) setError('No se pudo guardar el boletín. Puedes descargarlo en Word.'); }
+    finally { inFlight.current = false; if (alive.current) setBusy(false); }
+  }
+
+  function nextStudent() {
+    if (busy) return;
+    stopVoice(); nameRecognition.current?.abort(); setNameListening(false);
+    setStudentId(''); setManualName(''); setManualGrade(''); setGrade(''); changeNotes(''); setDraft(''); setSaved(false); setError(''); setConsent(false);
+  }
+
+  const locked = busy || voice !== 'off' || nameListening || !!notes.trim() || !!draft.trim();
+  const field = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:ring-2 focus:ring-indigo-500';
+  return (
+    <section className="mx-auto max-w-3xl space-y-4 rounded-xl border border-gray-200 bg-white p-5 text-gray-900 shadow-sm sm:p-8">
+      <div className="flex items-center gap-3"><div className="rounded-xl bg-indigo-100 p-2"><Mic className="h-8 w-8 text-indigo-600" /></div><div><h2 className="text-lg font-bold">Boletines con Camila por voz</h2><p className="text-sm text-gray-600">Con o sin matrícula registrada. Dicta el diagnóstico y descarga tu Word.</p></div></div>
+      <label className="block text-sm font-medium">Estudiante registrado
+        <select className={field} value={studentId} disabled={locked} onChange={e => { setStudentId(e.target.value); setManualName(''); }}>
+          <option value="">Sin registro previo / elegir estudiante</option>
+          {students.map(s => <option key={s.id} value={s.id}>{[s.nombre,s.apellidos].filter(Boolean).join(' ')}</option>)}
+        </select>
+      </label>
+      {!selected && <div className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm font-medium sm:col-span-2">Nombre y apellido<input className={field} value={manualName} disabled={locked} onChange={e => setManualName(e.target.value)} placeholder="Nombre del estudiante" /></label>
+        <label className="text-sm font-medium">Nivel<select className={field} value={level} disabled={busy || voice !== 'off'} onChange={e => setLevel(e.target.value)}>{['Maternal','Preescolar','Primaria','Media','Educación Especial'].map(n => <option key={n}>{n}</option>)}</select></label>
+        <label className="text-sm font-medium">Grado y sección<input className={field} value={manualGrade} disabled={busy || voice !== 'off'} onChange={e => setManualGrade(e.target.value)} /></label>
+      </div>}
+      <button type="button" className="rounded-lg border border-indigo-200 px-3 py-2 text-sm font-medium text-indigo-700 disabled:opacity-50" disabled={locked} onClick={() => void dictateNameLocally()}><Mic className="mr-2 inline h-4 w-4" />{nameListening ? 'Escuchando nombre…' : 'Dictar nombre (solo reconocimiento local)'}</button>
+      {selected && <p className="rounded-lg bg-indigo-50 p-3 text-sm text-indigo-900">{name} · {stage} · {schoolGrade}</p>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm font-medium">Momento pedagógico<input className={field} value={period} disabled={busy || voice !== 'off'} onChange={e => setPeriod(e.target.value)} placeholder="Ej.: I Momento" /></label>
+        <label className="text-sm font-medium">Calificación o literal (opcional para Word)<input className={field} value={grade} disabled={busy || voice !== 'off'} onChange={e => {setGrade(e.target.value);setSaved(false);}} /></label>
+      </div>
+      <label className="flex items-start gap-2 text-sm text-gray-600"><input type="checkbox" className="mt-1" checked={consent} disabled={voice !== 'off' || busy} onChange={e => setConsent(e.target.checked)} /><span>Autorizo el procesamiento de mi dictado para elaborar el boletín. No mencionaré nombres, documentos de identidad ni otros datos que identifiquen al niño durante la conversación. El nombre del encabezado se añade localmente.</span></label>
+      <button type="button" disabled={busy || nameListening || (voice === 'off' && (!name || !consent))} onClick={() => voice === 'off' ? void startVoice() : stopVoice()} className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white hover:bg-indigo-700 disabled:opacity-50"><Mic className="h-5 w-5" />{voice === 'connecting' ? 'Cancelar conexión' : voice === 'on' ? 'Finalizar conversación' : 'Hablar con Camila'}</button>
+      <p className="text-sm text-gray-600">Dicta los avances, dificultades y recomendaciones, un estudiante a la vez. Espera la respuesta de Camila antes de finalizar. Di «Redacta el boletín» para preparar el documento, o utiliza el botón de abajo.</p>
+      <label className="block text-sm font-medium">Diagnóstico y correcciones (transcripción editable)
+        <textarea className={field} rows={5} value={notes} disabled={busy || voice !== 'off'} onChange={e => changeNotes(e.target.value)} placeholder="Ej.: Ha mejorado su lectura; requiere apoyo en la resolución de problemas…" />
+      </label>
+      <button type="button" disabled={!name || !notes.trim() || busy || nameListening} onClick={() => void generate()} className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-100 px-4 py-3 font-semibold text-indigo-800 disabled:opacity-50">{busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <FileBadge className="h-5 w-5" />}{draft ? 'Aplicar correcciones y redactar de nuevo' : 'Finalizar y redactar boletín'}</button>
+      {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {draft && <div className="space-y-3 rounded-lg border border-indigo-200 p-3">
+        <label className="block text-sm font-medium">Boletín redactado — revisa antes de entregar<textarea className={field} rows={12} value={draft} disabled={busy || voice !== 'off'} onChange={e => {setDraft(e.target.value);setSaved(false);}} /></label>
+        <button type="button" disabled={busy || voice !== 'off' || !draft.trim()} onClick={() => void downloadWord()} className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-3 font-bold text-white disabled:opacity-50"><Download className="h-5 w-5" />Descargar Word (.docx)</button>
+        {selected && <button type="button" disabled={busy || saved || voice !== 'off' || !grade.trim() || !draft.trim()} onClick={() => void saveRegistered()} className="w-full rounded-lg border border-indigo-200 px-4 py-2 text-indigo-700 disabled:opacity-50">{saved ? 'Guardado en historial' : 'Guardar en historial (requiere literal)'}</button>}
+        {!selected && <p className="text-sm text-gray-600">Este boletín se descarga sin crear un registro de estudiante.</p>}
+      </div>}
+      <button type="button" disabled={busy} onClick={() => {if ((!notes.trim() && !draft.trim()) || window.confirm('¿Empezar otro boletín? Descarga o guarda el actual antes de continuar.')) nextStudent();}} className="w-full rounded-lg border border-gray-300 px-4 py-2 font-medium text-gray-700 disabled:opacity-50">Siguiente estudiante / limpiar</button>
+    </section>
+  );
+}
 
 export default function Reports() {
   const { isGuest = false, generationsCount = 0, teacherId = '' } = useOutletContext<{ isGuest?: boolean, generationsCount?: number, teacherId?: string }>() || {};
@@ -286,12 +520,13 @@ Palabras clave: ${palabrasClave}`;
       {/* Generate Tab */}
       {activeTab === 'generate' && (
         <div className="space-y-8 no-print">
+          <BoletinPorVoz key={teacherId} students={students} teacherId={teacherId} isGuest={isGuest} generationsCount={generationsCount} />
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sm:p-8 max-w-3xl mx-auto">
             {students.length === 0 ? (
               <div className="text-center py-8">
                 <FileBadge className="w-12 h-12 text-gray-300 mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-gray-900 mb-2">No hay Estudiantes Registrados</h3>
-                <p className="text-gray-500 mb-6">Debes registrar al menos un estudiante antes de poder generar un boletín.</p>
+                <p className="text-gray-500 mb-6">Para utilizar el formulario clásico debes registrar un estudiante. También puedes crear un boletín sin matrícula en el panel de Camila por voz.</p>
                 <a href="/students" className="inline-flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors">
                   Ir a Registro de Estudiantes
                 </a>
