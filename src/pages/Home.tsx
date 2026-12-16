@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
+import CamilaMark from '../components/CamilaMark';
+import { puedeVerMiFormato } from '../config/features';
 import { 
   CheckCircle2, 
   Cpu, 
@@ -13,7 +15,14 @@ import {
   Layout as LayoutIcon,
   ShoppingBag,
   Terminal,
-  Sparkles,
+  CalendarDays,
+  BookOpen,
+  Users,
+  CalendarCheck,
+  Baby,
+  HeartHandshake,
+  FileUp,
+  ArrowRight,
   X,
   FileText
 } from 'lucide-react';
@@ -21,8 +30,10 @@ import { motion } from 'motion/react';
 import { getCamilaPlusWhatsAppMessage, openWhatsApp } from '../lib/whatsapp';
 
 export default function Home() {
-  const { teacherId, customerCode, planType, isAdmin } = useOutletContext<{
+  const { teacherId, teacherName, customerCode, planType, isAdmin, isGuest } = useOutletContext<{
     teacherId: string;
+    teacherName?: string;
+    isGuest?: boolean;
     customerCode?: string;
     planType?: 'pro' | 'plus';
     isAdmin?: boolean;
@@ -75,7 +86,7 @@ export default function Home() {
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="space-y-12 pb-12"
+      className="space-y-6 md:space-y-8 pb-12"
     >
       {mostrarAvisoPlus && (
         <div
@@ -94,7 +105,7 @@ export default function Home() {
               <X size={20} />
             </button>
             <span className="inline-flex items-center gap-2 text-futuristic-accent font-bold text-xs uppercase tracking-widest mb-4">
-              <Sparkles size={16} /> Novedad en DOCENTY PRO
+              <CamilaMark width={18} height={18} /> Novedad en DOCENTY PRO
             </span>
             <h2 id="camila-plus-aviso-titulo" className="text-white font-black text-2xl sm:text-3xl mb-3">
               Conoce Camila Plus
@@ -122,18 +133,48 @@ export default function Home() {
         </div>
       )}
 
-      {/* Hero Section */}
-      <motion.div variants={itemVariants} className="text-center space-y-4">
-        <div className="inline-block px-4 py-1.5 rounded-full glass-effect border border-futuristic-accent/30 mb-4">
-          <span className="text-xs font-black tracking-[0.3em] text-futuristic-accent uppercase">Sincronización de Biomas de Datos</span>
-        </div>
-        <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-white">
-          DOCENTY <span className="text-transparent bg-clip-text bg-gradient-to-r from-futuristic-purple to-futuristic-magenta">PRO</span>
+      {/* Panel de trabajo: navegación real, paleta existente y diseño adaptable. */}
+      <motion.header variants={itemVariants} className="space-y-2">
+        <p className="text-xs font-black tracking-widest uppercase text-futuristic-accent">DOCENTY PRO</p>
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white break-words">
+          Bienvenido, {teacherName?.trim() || 'docente'}
         </h1>
-        <p className="text-slate-300 max-w-2xl mx-auto text-lg">
-          La evolución digital de la pedagogía venezolana. Inteligencia Artificial diseñada para elevar el estándar educativo.
-        </p>
-      </motion.div>
+        <p className="text-slate-300 text-sm sm:text-base">¿Qué necesitas preparar hoy?</p>
+      </motion.header>
+
+      <motion.section variants={itemVariants} className="glass-effect rounded-[2rem] neon-border p-5 sm:p-7 bg-gradient-to-br from-futuristic-purple/20 to-futuristic-magenta/10">
+        <div className="flex items-center gap-4">
+          <span className="w-14 h-14 shrink-0 rounded-2xl flex items-center justify-center bg-futuristic-purple/20 text-futuristic-accent">
+            <CamilaMark width={42} height={42} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-white text-xl sm:text-2xl font-black">Camila AI</h2>
+            <p className="text-slate-300 text-sm">Tu asistente pedagógica inteligente.</p>
+          </div>
+        </div>
+        <Link to="/camila" className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-futuristic-accent/30 bg-white/5 hover:bg-white/10 p-4 text-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-futuristic-accent">
+          <span>¿En qué puedo ayudarte hoy?</span><ArrowRight size={20} className="shrink-0 text-futuristic-accent" />
+        </Link>
+      </motion.section>
+
+      <motion.section variants={itemVariants} aria-label="Herramientas docentes" className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4">
+        {[
+          ...(puedeVerMiFormato(isAdmin) && !isGuest ? [{ path: '/mi-formato', title: 'Mi Formato', icon: FileUp }] : []),
+          { path: '/planner', title: 'Planificaciones', icon: CalendarDays },
+          { path: '/ppa', title: 'Proyectos PPA', icon: BookOpen },
+          { path: '/students', title: 'Mi aula', icon: Users },
+          { path: '/attendance', title: 'Asistencia', icon: CalendarCheck },
+          { path: '/reports', title: 'Boletines', icon: FileText },
+          { path: '/maternal', title: 'Maternal', icon: Baby },
+          { path: '/especial', title: 'Educación Especial', icon: HeartHandshake },
+          ...(puedeVerMiFormato(isAdmin) && !isGuest ? [{ path: '/camila-formato', title: 'Camila Formato', icon: FileText }] : []),
+        ].map(({path, title, icon: Icon}, index) => (
+          <Link key={path} to={path} className="glass-effect neon-border rounded-2xl p-3 sm:p-5 min-h-28 flex flex-col justify-between gap-3 hover:bg-white/5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-futuristic-accent">
+            <Icon size={28} className={['text-futuristic-purple','text-futuristic-magenta','text-futuristic-accent'][index % 3]} />
+            <span className="text-white text-sm sm:text-base font-bold break-words">{title}</span>
+          </Link>
+        ))}
+      </motion.section>
 
       {/* Tarjeta permanente para que la novedad siga visible tras cerrar el aviso */}
       <motion.section variants={itemVariants}
@@ -163,6 +204,9 @@ export default function Home() {
         </div>
       </motion.section>
 
+      <details className="glass-effect neon-border rounded-2xl p-4 sm:p-6">
+        <summary className="cursor-pointer font-bold text-white">Acerca de DOCENTY PRO</summary>
+        <div className="mt-6 space-y-8">
       {/* Objectives Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <motion.div variants={itemVariants} className="glass-effect p-8 rounded-[2rem] neon-border group hover:bg-white/5 transition-all">
@@ -294,6 +338,8 @@ export default function Home() {
           </div>
         </div>
       </motion.div>
+        </div>
+      </details>
     </motion.div>
   );
 }
