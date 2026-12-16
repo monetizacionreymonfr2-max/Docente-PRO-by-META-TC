@@ -176,6 +176,34 @@ export default function Home() {
         ))}
       </motion.section>
 
+      {/* Próximos módulos: tarjetas informativas, sin rutas ni acciones activas. */}
+      <motion.section variants={itemVariants} aria-labelledby="proximos-modulos-titulo" className="space-y-3 sm:space-y-4">
+        <div>
+          <h2 id="proximos-modulos-titulo" className="text-white text-lg sm:text-xl font-black">Próximamente en DOCENTY PRO</h2>
+          <p className="text-slate-300 text-sm mt-1">Conoce las nuevas herramientas que estamos preparando para ti.</p>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4">
+          {[
+            { title: 'Cuadernos educativos', icon: BookOpen, description: 'Actividades personalizadas por grado y área.' },
+            { title: 'DOCENTY SCHOOL', icon: LayoutIcon, description: 'Gestión académica e institucional.' },
+            { title: 'DOCENTY EDITORIAL', icon: FileText, description: 'Libros, agendas y materiales educativos.' },
+            { title: 'DOCENTY MARKET', icon: ShoppingBag, description: 'Tienda de recursos pedagógicos.' },
+            { title: 'DOCENTY ACADEMY', icon: Target, description: 'Cursos y formación docente.' },
+            { title: 'DOCENTY COMMUNITY', icon: Users, description: 'Comunidad de educadores.' },
+            { title: 'DOCENTY GLOBAL', icon: Globe, description: 'Expansión educativa internacional.' },
+          ].map(({ title, icon: Icon, description }, index) => (
+            <article key={title} className="glass-effect neon-border rounded-2xl p-3 sm:p-5 min-h-28 flex flex-col gap-3">
+              <Icon size={28} aria-hidden="true" className={['text-futuristic-purple','text-futuristic-magenta','text-futuristic-accent'][index % 3]} />
+              <div className="flex-1 space-y-1">
+                <h3 className="text-white text-sm sm:text-base font-bold break-words">{title}</h3>
+                <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">{description}</p>
+              </div>
+              <span className="self-start rounded-full border border-futuristic-accent/30 bg-white/5 px-2 py-1 text-xs font-bold text-futuristic-accent">Próximamente</span>
+            </article>
+          ))}
+        </div>
+      </motion.section>
+
       {/* Tarjeta permanente para que la novedad siga visible tras cerrar el aviso */}
       <motion.section variants={itemVariants}
         aria-label="Camila Plus"
