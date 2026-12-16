@@ -1,3 +1,4 @@
+import CamilaMark from '../components/CamilaMark';
 import { useState, useRef, useEffect } from 'react';
 import { useOutletContext, useLocation } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
@@ -10,8 +11,6 @@ import {
   Download,
   FileDown,
   FileText,
-  Sparkles,
-  Bot,
   User,
   CheckCircle2,
   FileUp,
@@ -1094,7 +1093,7 @@ export default function CamilaFormato() {
       <header className="flex flex-wrap items-center justify-between gap-2.5 p-3 sm:p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md shrink-0">
         <div className="flex items-center gap-3 min-w-0 max-w-full">
           <div className="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-tr from-cyan-500 to-teal-500 flex items-center justify-center text-white shadow-md shadow-cyan-500/20">
-            <Bot size={22} />
+            <CamilaMark width={22} height={22} />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -1267,7 +1266,7 @@ export default function CamilaFormato() {
                       : 'bg-gradient-to-tr from-teal-600 to-emerald-600'
                   }`}
                 >
-                  {m.emisor === 'docente' ? <User size={15} /> : <Bot size={15} />}
+                  {m.emisor === 'docente' ? <User size={15} /> : <CamilaMark width={15} height={15} />}
                 </div>
 
                 <div
