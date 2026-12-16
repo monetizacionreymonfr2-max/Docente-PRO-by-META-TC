@@ -99,7 +99,7 @@ function BoletinPorVoz({ students, teacherId, isGuest, generationsCount }: {
         let result = value;
         const names = [...new Set([name, ...name.split(/\s+/).filter(n => n.length > 2)])].sort((a,b) => b.length - a.length);
         for (const part of names) {
-          const escaped = part.replace(/[.*+?^${}()|[\]\\]/g, '\\export default function Reports()');
+          const escaped = part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
           result = result.replace(new RegExp('(?<![\\p{L}])' + escaped + '(?![\\p{L}])', 'giu'), 'el estudiante');
         }
         return result;
