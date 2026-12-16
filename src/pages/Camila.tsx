@@ -1,8 +1,9 @@
+import CamilaMark from '../components/CamilaMark';
 import { useState, useRef, useEffect } from 'react';
 import { useOutletContext, Link } from 'react-router-dom';
 import { generateContentWithRetry } from '../lib/gemini';
 import { SupabaseService } from '../lib/supabaseService';
-import { Bot, User, Send, Loader2, Volume2, VolumeX, Mic, MicOff, Radio, X, Sparkles, MessageCircle, FileUp } from 'lucide-react';
+import { User, Send, Loader2, Volume2, VolumeX, Mic, MicOff, Radio, X, MessageCircle, FileUp } from 'lucide-react';
 import Markdown from 'react-markdown';
 import { puedeVerMiFormato } from '../config/features';
 import { SesionVozCamila } from '../lib/camila/vozEnVivo';
@@ -469,7 +470,7 @@ ${INSTRUCCIONES_PLANES_CAMILA}
         <div className="flex items-center gap-4">
           <div className="bg-white/10 p-2.5 rounded-full border border-white/20 shadow-xl flex items-center justify-center relative overflow-hidden group">
             <div className="absolute inset-0 bg-futuristic-accent opacity-20 animate-pulse"></div>
-            <Sparkles className="w-7 h-7 text-futuristic-accent relative z-10 group-hover:rotate-12 transition-transform" />
+            <CamilaMark className="w-7 h-7 text-futuristic-accent relative z-10 group-hover:rotate-12 transition-transform" />
           </div>
           <div>
             <h1 className="text-xl font-black text-white tracking-tighter flex items-center gap-2">
@@ -520,7 +521,7 @@ ${INSTRUCCIONES_PLANES_CAMILA}
               <div className="absolute inset-x-0 bottom-0 h-1 bg-futuristic-purple blur-2xl opacity-50"></div>
               <div className="absolute inset-0 bg-futuristic-purple/20 blur-3xl rounded-full animate-pulse"></div>
               <div className="relative w-32 h-32 bg-gradient-to-br from-futuristic-purple to-futuristic-magenta rounded-3xl flex items-center justify-center mx-auto shadow-[0_20px_50px_rgba(112,0,255,0.4)] rotate-3 hover:rotate-0 transition-transform duration-500">
-                <Bot className="w-20 h-20 text-white" />
+                <CamilaMark className="w-20 h-20 text-white" />
               </div>
             </div>
 
@@ -561,7 +562,7 @@ ${INSTRUCCIONES_PLANES_CAMILA}
                       : 'bg-white/10 border border-white/20 backdrop-blur-md'}`}
                   >
                     {message.role === 'model' ? (
-                      <Sparkles className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
+                      <CamilaMark className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
                     ) : (
                       <User className="w-6 h-6 sm:w-7 sm:h-7 text-white/50" />
                     )}
@@ -594,7 +595,7 @@ ${INSTRUCCIONES_PLANES_CAMILA}
               <div className="flex justify-start animate-in fade-in slide-in-from-bottom-2">
                  <div className="flex gap-4 max-w-[85%] flex-row">
                    <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center mt-1 bg-gradient-to-br from-futuristic-purple to-futuristic-magenta shadow-[0_8px_15px_rgba(112,0,255,0.3)] border border-white/20">
-                      <Sparkles className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
+                      <CamilaMark className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
                    </div>
                    <div className="px-7 py-5 rounded-3xl glass-effect rounded-tl-none neon-border flex items-center gap-3">
                      <div className="flex space-x-2">
