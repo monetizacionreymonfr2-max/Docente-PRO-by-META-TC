@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useOutletContext } from 'react-router-dom';
 import CamilaMark from '../components/CamilaMark';
 import { puedeVerMiFormato } from '../config/features';
@@ -24,7 +25,8 @@ import {
   FileUp,
   ArrowRight,
   X,
-  FileText
+  FileText,
+  Mic
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { getCamilaPlusWhatsAppMessage, openWhatsApp } from '../lib/whatsapp';
@@ -39,6 +41,16 @@ export default function Home() {
     isAdmin?: boolean;
   }>();
   const [mostrarAvisoPlus, setMostrarAvisoPlus] = useState(false);
+  const camilaCardRef = useRef<HTMLElement>(null);
+  const [camilaVisible, setCamilaVisible] = useState(true);
+
+  useEffect(() => {
+    const card = camilaCardRef.current;
+    if (!card || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setCamilaVisible(entry.isIntersecting), { threshold: 0.05 });
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, []);
 
   // Cada docente ve el aviso una sola vez en este dispositivo/navegador.
   // Se conserva el acceso a la tarjeta informativa después de cerrar el aviso.
@@ -86,8 +98,19 @@ export default function Home() {
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="space-y-6 md:space-y-8 pb-12"
+      className="space-y-6 md:space-y-8 pb-24"
     >
+      {!camilaVisible && !mostrarAvisoPlus && createPortal(
+        <Link to="/camila" state={{ startVoice: true }}
+          aria-label="Hablar con Camila por voz"
+          className="fixed right-4 sm:right-8 z-30 flex items-center gap-2 rounded-full border border-futuristic-accent/40 bg-[#191329] px-4 py-3 text-white font-bold text-sm shadow-xl hover:bg-futuristic-purple/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-futuristic-accent no-print"
+          style={{ bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}>
+          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-futuristic-purple/30 text-futuristic-accent">
+            <Mic size={19} aria-hidden="true" />
+          </span>
+          Hablar con Camila
+        </Link>, document.body
+      )}
       {mostrarAvisoPlus && (
         <div
           role="dialog"
@@ -142,7 +165,7 @@ export default function Home() {
         <p className="text-slate-300 text-sm sm:text-base">¿Qué necesitas preparar hoy?</p>
       </motion.header>
 
-      <motion.section variants={itemVariants} className="glass-effect rounded-[2rem] neon-border p-5 sm:p-7 bg-gradient-to-br from-futuristic-purple/20 to-futuristic-magenta/10">
+      <motion.section ref={camilaCardRef} variants={itemVariants} className="glass-effect rounded-[2rem] neon-border p-5 sm:p-7 bg-gradient-to-br from-futuristic-purple/20 to-futuristic-magenta/10">
         <div className="flex items-center gap-4">
           <span className="w-14 h-14 shrink-0 rounded-2xl flex items-center justify-center bg-futuristic-purple/20 text-futuristic-accent">
             <CamilaMark width={42} height={42} />
@@ -152,9 +175,18 @@ export default function Home() {
             <p className="text-slate-300 text-sm">Tu asistente pedagógica inteligente.</p>
           </div>
         </div>
-        <Link to="/camila" className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-futuristic-accent/30 bg-white/5 hover:bg-white/10 p-4 text-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-futuristic-accent">
-          <span>¿En qué puedo ayudarte hoy?</span><ArrowRight size={20} className="shrink-0 text-futuristic-accent" />
-        </Link>
+        <div className="mt-5 flex flex-col sm:flex-row gap-3 sm:items-center">
+          <Link to="/camila" state={{ startVoice: true }} aria-label="Hablar con Camila por voz"
+            className="inline-flex w-fit max-w-full items-center gap-3 rounded-full border border-futuristic-accent/40 bg-gradient-to-r from-futuristic-purple to-futuristic-magenta px-4 py-2.5 text-white font-black text-sm shadow-[0_8px_24px_rgba(112,0,255,0.3)] hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-futuristic-accent">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-futuristic-accent">
+              <Mic size={20} aria-hidden="true" />
+            </span>
+            Hablar con Camila
+          </Link>
+          <Link to="/camila" className="flex flex-1 items-center justify-between gap-3 rounded-2xl border border-futuristic-accent/30 bg-white/5 hover:bg-white/10 p-4 text-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-futuristic-accent">
+            <span>¿En qué puedo ayudarte hoy?</span><ArrowRight size={20} className="shrink-0 text-futuristic-accent" />
+          </Link>
+        </div>
       </motion.section>
 
       <motion.section variants={itemVariants} aria-label="Herramientas docentes" className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4">
